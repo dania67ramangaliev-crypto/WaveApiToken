@@ -2,6 +2,8 @@
 
 A minimal black-and-white Xingchi API balance viewer with a centered glass API key bar, bold typography, and EN / РУ language switching.
 
+**Live site:** [wave-api-token.onrender.com](https://wave-api-token.onrender.com/)
+
 UI typography uses the locally bundled Montserrat variable font (`fonts/MontserratVariable.woff2`; SIL Open Font License in `fonts/Montserrat-OFL.txt`). The `wave.` wordmark keeps its original Arial/Helvetica font, size, weight, and spacing.
 
 ## Run
@@ -22,7 +24,7 @@ Local startup remains loopback-only. The repository includes a Render Blueprint 
 
 To publish, sign in to Render, create a Blueprint from this GitHub repository, and review the service's free plan before deploying. Render supplies `RENDER_EXTERNAL_URL`; the app uses that exact HTTPS origin for Host/Origin checks and only then binds to `0.0.0.0`. Do not set an API key in Render: each visitor enters their own key on the page. A custom HTTPS domain can be configured with `PUBLIC_ORIGIN`.
 
-Render account authorization and a successful deployment are still required before a public URL exists. Do not publish credentials or use a third-party public CORS proxy to forward API keys. Free services can sleep when idle, so the first visit can take longer.
+The public service uses Render-managed HTTPS and is connected to this repository. Do not publish credentials or use a third-party public CORS proxy to forward API keys. Free services can sleep when idle, so the first visit can take longer.
 
 ## Important
 
