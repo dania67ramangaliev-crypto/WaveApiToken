@@ -51,16 +51,37 @@ function readBody(req) {
   });
 }
 
-export function createWaveServer({ fetchImpl = fetch, timeoutMs = 8000, requestLimit = 30 } = {}) {
+function normalizePublicOrigin(value) {
+  if (value === null || value === undefined || value === '') return null;
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Public origin must be an HTTPS origin.'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('Public origin must be an HTTPS origin.');
+  }
+  return url.origin;
+}
+
+export function deploymentConfig(env = {}) {
+  const publicOrigin = normalizePublicOrigin(env.PUBLIC_ORIGIN || env.RENDER_EXTERNAL_URL);
+  if (env.RENDER === 'true' && !publicOrigin) throw new Error('Render public URL is missing.');
+  const port = Number(env.PORT || 5173);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid server port.');
+  return { publicOrigin, port, host: publicOrigin ? '0.0.0.0' : '127.0.0.1' };
+}
+
+export function createWaveServer({ fetchImpl = fetch, timeoutMs = 8000, requestLimit = 30, publicOrigin = null } = {}) {
+  const expectedPublicOrigin = normalizePublicOrigin(publicOrigin);
+  const publicHost = expectedPublicOrigin ? new URL(expectedPublicOrigin).host : null;
   let recentRequests = [];
   let activeRequests = 0;
   const server = createServer(async (req, res) => {
     const port = server.address()?.port;
-    const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+    const hosts = publicHost ? [publicHost] : [`127.0.0.1:${port}`, `localhost:${port}`];
     if (!hosts.includes(req.headers.host)) {
       json(res, 403, { error: { code: 'FORBIDDEN_ORIGIN' } });
       return;
     }
+    if (expectedPublicOrigin) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     let url;
     try { url = new URL(req.url, `http://${req.headers.host}`); }
     catch {
@@ -72,8 +93,9 @@ export function createWaveServer({ fetchImpl = fetch, timeoutMs = 8000, requestL
         json(res, 405, { error: { code: 'METHOD_NOT_ALLOWED' } }, { Allow: 'POST' });
         return;
       }
-      // JSON-only, same-origin requests prevent cross-site forms and DNS rebinding.
-      if (req.headers.origin !== `http://${req.headers.host}` ||
+      // Pin the public HTTPS origin; never trust client-supplied forwarding headers.
+      const expectedOrigin = expectedPublicOrigin || `http://${req.headers.host}`;
+      if (req.headers.origin !== expectedOrigin ||
           (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
         req.resume();
         json(res, 403, { error: { code: 'FORBIDDEN_ORIGIN' } });
@@ -138,7 +160,9 @@ export function createWaveServer({ fetchImpl = fetch, timeoutMs = 8000, requestL
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const server = createWaveServer();
-  const port = Number(process.env.PORT || 5173);
-  server.listen(port, '127.0.0.1', () => console.log(`Wave is ready at http://127.0.0.1:${server.address().port}`));
+  const config = deploymentConfig(process.env);
+  const server = createWaveServer({ publicOrigin: config.publicOrigin });
+  server.listen(config.port, config.host, () => {
+    console.log(`Wave is ready at ${config.publicOrigin || `http://127.0.0.1:${server.address().port}`}`);
+  });
 }

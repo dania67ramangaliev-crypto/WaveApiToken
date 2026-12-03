@@ -6,7 +6,7 @@ UI typography uses the locally bundled Montserrat variable font (`fonts/Montserr
 
 ## Run
 
-Requires Node.js 22 or newer. No dependencies to install.
+Requires Node.js 22 LTS. No dependencies to install.
 
 ```sh
 npm start
@@ -18,11 +18,15 @@ Open `http://127.0.0.1:5173`.
 
 Publishing this repository does not by itself publish a working balance viewer. GitHub Pages serves static files and cannot run this app's Node.js `/api/balance` backend. The provider currently rejects browser CORS preflights from the GitHub Pages origin, so the page cannot safely replace the backend with a direct browser request.
 
-The current server intentionally remains loopback-only. A public release needs a Node.js hosting service connected to this repository, HTTPS, and a hosting-specific security review before the server is exposed. Do not publish credentials or use a third-party public CORS proxy to forward API keys.
+Local startup remains loopback-only. The repository includes a Render Blueprint (`render.yaml`) for one free Node.js web service, with no database or stored API keys. It runs the tests before deployment and deploys updates from `main`.
+
+To publish, sign in to Render, create a Blueprint from this GitHub repository, and review the service's free plan before deploying. Render supplies `RENDER_EXTERNAL_URL`; the app uses that exact HTTPS origin for Host/Origin checks and only then binds to `0.0.0.0`. Do not set an API key in Render: each visitor enters their own key on the page. A custom HTTPS domain can be configured with `PUBLIC_ORIGIN`.
+
+Render account authorization and a successful deployment are still required before a public URL exists. Do not publish credentials or use a third-party public CORS proxy to forward API keys. Free services can sleep when idle, so the first visit can take longer.
 
 ## Important
 
-Enter a Xingchi API key yourself. The local backend makes a read-only request to `https://api.xingchiapi.com/v1/usage?days=1` with Bearer authentication. A successful provider response opens a brief “Signed in” animation, followed by the glass balance screen. Invalid keys no longer open the success screen.
+Enter a Xingchi API key yourself. The same-origin backend makes a read-only request to `https://api.xingchiapi.com/v1/usage?days=1` with Bearer authentication. A successful provider response opens a brief “Signed in” animation, followed by the glass balance screen. Invalid keys no longer open the success screen.
 
 The screen automatically refreshes every 15 seconds while signed in, without overlapping requests. Temporary failures keep the last known balance and its original update timestamp visible, mark it stale, and retry. Rejected or forbidden keys stop refreshing; sign out to enter another key.
 
@@ -44,11 +48,11 @@ This is an **observed blended estimate**, not a fixed provider tariff or a guara
 
 ## Key handling
 
-- The key is sent to this loopback-only backend and then only to the fixed Xingchi HTTPS endpoint. Redirects are not followed. There are no model calls or purchases.
+- The key is sent to the same-origin backend (loopback locally, HTTPS on Render) and then only to the fixed Xingchi HTTPS endpoint. The hosting provider necessarily handles this encrypted connection and runs the backend. Redirects are not followed. There are no model calls or purchases.
 - The input is cleared immediately on submission. For automatic updates, the key remains only in the page's JavaScript memory until sign-out, reload, or navigation; the backend holds it only during each request.
 - The app never writes keys to files, logs, URLs, cookies, localStorage, sessionStorage, or environment variables. No third-party scripts, externally hosted fonts, or analytics are loaded.
 - The backend checks Host and Origin, accepts bounded JSON bodies only, applies timeouts and request limits, and never exposes raw provider error bodies. Browser connections are restricted to the same origin by CSP.
-- This is a local API-key viewer, not a complete multi-user authentication system. Keep it bound to `127.0.0.1`. Public deployment would require HTTPS, appropriate session design, and a separate security review.
+- This is an API-key balance viewer, not a multi-user account system. It creates no login accounts or server sessions. Public mode pins a configured HTTPS origin; unconfigured startup stays on `127.0.0.1`. Request limits (30 requests per minute, at most four in flight) are shared by the service instance, so this configuration targets light use, not high-traffic production. Public hosting still requires a trusted hosting account and operational security review.
 
 ## Checks
 
@@ -63,6 +67,7 @@ Automated tests use synthetic keys and mock provider responses; they never send 
 - `index.html` — markup and accessible form controls.
 - `styles.css` — layout, glass effects, responsive styles, and reduced-motion support.
 - `app.js` — key verification, animated transitions, live polling, and language switching.
-- `server.mjs` — local server accessible only on this computer.
+- `server.mjs` — same-origin backend, loopback by default and explicitly configured for HTTPS hosting.
+- `render.yaml` — free Render service configuration with tests and GitHub auto-deploys.
 - `provider.mjs` — fixed-destination, read-only provider request and balance normalization.
 - `*.test.mjs` — local automated checks with mocked upstream responses.

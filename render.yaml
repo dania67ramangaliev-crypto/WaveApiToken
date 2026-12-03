@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: wave-api-token
+    runtime: node
+    plan: free
+    repo: https://github.com/dania67ramangaliev-crypto/WaveApiToken
+    branch: main
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production

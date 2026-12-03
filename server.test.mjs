@@ -1,7 +1,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createWaveServer } from './server.mjs';
+import { request } from 'node:http';
+import { createWaveServer, deploymentConfig } from './server.mjs';
 
 let server;
 let origin;
@@ -17,6 +18,68 @@ before(async () => {
 
 after(async () => {
   await new Promise(resolve => server.close(resolve));
+});
+
+test('keeps local startup loopback-only and requires an explicit HTTPS origin for public mode', () => {
+  assert.deepEqual(deploymentConfig(), { publicOrigin: null, port: 5173, host: '127.0.0.1' });
+  assert.deepEqual(deploymentConfig({ RENDER: 'true', RENDER_EXTERNAL_URL: 'https://wave-test.onrender.com', PORT: '10000' }), {
+    publicOrigin: 'https://wave-test.onrender.com', port: 10000, host: '0.0.0.0',
+  });
+  assert.equal(deploymentConfig({ PUBLIC_ORIGIN: 'https://wave.example/', PORT: '10000' }).publicOrigin, 'https://wave.example');
+  for (const value of ['http://wave.example', 'https://user:password@wave.example', 'https://wave.example/path', 'https://wave.example?key=secret', 'not-a-url']) {
+    assert.throws(() => deploymentConfig({ PUBLIC_ORIGIN: value }));
+  }
+  assert.throws(() => deploymentConfig({ RENDER: 'true' }));
+  for (const PORT of ['0', '-1', '65536', 'abc']) assert.throws(() => deploymentConfig({ PORT }));
+});
+
+test('public mode pins Host and HTTPS Origin without trusting forwarding headers', async () => {
+  let calls = 0;
+  const publicOrigin = 'https://wave-test.onrender.com';
+  const publicServer = createWaveServer({ publicOrigin, fetchImpl: async () => {
+    calls++;
+    return Response.json({ mode: 'unrestricted', isValid: true, balance: 12, unit: 'USD' });
+  } });
+  publicServer.listen(0, '127.0.0.1');
+  await once(publicServer, 'listening');
+  const address = `http://127.0.0.1:${publicServer.address().port}`;
+  const headers = { Host: 'wave-test.onrender.com', Origin: publicOrigin, 'Content-Type': 'application/json' };
+  // Use native HTTP to control Host explicitly; fetch can rewrite that header.
+  const send = (path, options = {}) => new Promise((resolve, reject) => {
+    const req = request(address + path, options, res => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end(options.body);
+  });
+  const post = extra => send('/api/balance', {
+    method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify({ apiKey: 'test-only-placeholder' }),
+  });
+  try {
+    const health = await send('/', { headers: { Host: 'wave-test.onrender.com' } });
+    assert.equal(health.status, 200);
+    assert.equal(health.headers['strict-transport-security'], 'max-age=31536000');
+    assert.equal((await fetch(address)).status, 403);
+    const valid = await post({ 'Sec-Fetch-Site': 'same-origin' });
+    assert.equal(valid.status, 200);
+    assert.equal(JSON.parse(valid.body).amount, 12);
+    assert.equal(calls, 1);
+    for (const extra of [
+      { Origin: 'https://evil.example' },
+      { Origin: 'http://wave-test.onrender.com' },
+      { Host: 'evil.example' },
+      { 'Sec-Fetch-Site': 'cross-site' },
+      { Origin: 'https://evil.example', 'X-Forwarded-Host': 'wave-test.onrender.com', 'X-Forwarded-Proto': 'https' },
+    ]) assert.equal((await post(extra)).status, 403);
+    assert.equal(calls, 1, 'rejected requests must not reach the provider');
+    assert.equal(valid.headers['access-control-allow-origin'], undefined);
+  } finally {
+    await new Promise(resolve => publicServer.close(resolve));
+  }
 });
 
 test('serves the English login and success screens', async () => {
