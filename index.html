@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090909" />
+    <meta name="description" content="Wave — sign in with your API key." />
+    <title>Wave — Sign in</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./fonts/MontserratVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <nav class="language-switch" aria-label="Language" data-language="en">
+      <span class="language-slider" aria-hidden="true"></span>
+      <button class="language-button" type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      <span class="language-divider" aria-hidden="true"></span>
+      <button class="language-button" type="button" data-language="ru" lang="ru" aria-label="Русский" aria-pressed="false">РУ</button>
+    </nav>
+    <main class="stage">
+      <section class="access" aria-label="Sign in to Wave">
+        <div id="login-view" class="view">
+          <h1 class="wordmark" aria-label="Wave">wave<span>.</span></h1>
+          <form id="access-form" novalidate>
+            <label class="sr-only" for="api-key">API Key</label>
+            <div class="input-wrap">
+              <svg class="key-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8" cy="9" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M11 12L20 21M16 17L19 14M18 19L21 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <input id="api-key" name="api-key" type="password" placeholder="API KEY" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" aria-describedby="key-note key-error" required />
+              <button id="toggle-key" class="visibility-button" type="button" aria-label="Show key" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12S5.5 5.5 12 5.5S22 12 22 12S18.5 18.5 12 18.5S2 12 2 12Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.5"/><path class="eye-slash" d="M4 3L21 21" stroke="currentColor" stroke-width="1.5"/></svg></button>
+              <button id="submit-button" class="enter-button" type="submit" aria-label="Sign in"><svg class="button-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12H19M12 5L19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="spinner" aria-hidden="true"></span></button>
+            </div>
+            <p id="key-error" class="field-error" role="alert"></p>
+            <p id="key-note" class="demo-note">Xingchi API · no saved keys</p>
+          </form>
+        </div>
+        <div id="success-view" class="view success-view" hidden>
+          <div class="success-symbol" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M13 24L21 32L36 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h2 id="success-title" tabindex="-1">Signed in<span>.</span></h2>
+        </div>
+        <div id="balance-view" class="view balance-view" hidden>
+          <div id="balance-panel" class="balance-panel" data-state="live">
+            <div class="balance-metrics">
+              <div class="balance-metric">
+                <h2 id="balance-title" class="balance-label" tabindex="-1">Balance</h2>
+                <p class="balance-value"><span id="balance-amount">—</span></p>
+              </div>
+              <div class="balance-metric token-metric">
+                <h3 id="tokens-title" class="balance-label">Est. tokens</h3>
+                <p class="balance-value"><span id="tokens-amount">—</span></p>
+              </div>
+            </div>
+            <div class="model-rate-row">
+              <span class="model-name">GPT 6.1 SOL</span>
+              <span id="token-rate" class="token-rate" title="Observed blended cost from your GPT 6.1 SOL spending, not a fixed tariff.">1M tokens = —</span>
+            </div>
+            <p id="token-note" class="token-note">No GPT 6.1 SOL spending data</p>
+            <p class="balance-meta"><span class="balance-dot" aria-hidden="true"></span><span id="balance-status">Refreshes every 15s</span></p>
+            <p class="balance-timestamp"><span id="updated-label">Updated</span> <time id="balance-updated">—</time></p>
+            <p id="balance-error" class="balance-error" role="status"></p>
+          </div>
+          <button id="back-button" class="back-button" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M12 5L5 12L12 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <span id="form-status" class="sr-only" role="status" aria-live="polite"></span>
+      </section>
+    </main>
+  </body>
+</html>
